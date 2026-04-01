@@ -1,0 +1,1223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Designing AI-Generated Video Delivery for Restaurants</title>
+
+<!-- Fonts: Dark Botanical uses Cormorant serif + IBM Plex Sans -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant:ital,wght@0,400;0,600;1,400;1,600&family=IBM+Plex+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+
+<style>
+/* ===========================================
+   CSS CUSTOM PROPERTIES (DARK BOTANICAL THEME)
+   Change these values to customize the look
+   =========================================== */
+:root {
+    /* Dark Botanical Colors */
+    --bg-primary: #0f0f0f;
+    --text-primary: #e8e4df;
+    --text-secondary: #9a9590;
+    --accent-warm: #d4a574;
+    --accent-pink: #e8b4b8;
+    --accent-gold: #c9b896;
+
+    /* Typography */
+    --font-display: 'Cormorant', serif;
+    --font-body: 'IBM Plex Sans', sans-serif;
+    --title-size: clamp(2.5rem, 6vh, 4.5rem);
+    --h2-size: clamp(1.8rem, 4vh, 3rem);
+    --h3-size: clamp(1.2rem, 2.5vh, 1.75rem);
+    --body-size: clamp(0.85rem, 1.6vh, 1.1rem);
+    --small-size: clamp(0.75rem, 1.2vh, 0.95rem);
+
+    /* Spacing */
+    --slide-padding: clamp(2rem, 5vh, 5rem);
+    --content-gap: clamp(1rem, 2.5vh, 2.5rem);
+    --element-gap: clamp(0.5rem, 1.2vh, 1.2rem);
+
+    /* Animation */
+    --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+    --duration-normal: 0.8s;
+}
+
+/* ===========================================
+   BASE STYLES
+   =========================================== */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+/* ===========================================
+   VIEWPORT FITTING: MANDATORY BASE STYLES
+   Include this ENTIRE file in every presentation.
+   These styles ensure slides fit exactly in the viewport.
+   =========================================== */
+
+/* 1. Lock html/body to viewport */
+html, body {
+    height: 100%;
+    overflow-x: hidden;
+}
+
+html {
+    scroll-snap-type: y mandatory;
+    scroll-behavior: smooth;
+}
+
+/* 2. Each slide = exact viewport height */
+.slide {
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh; /* Dynamic viewport height for mobile browsers */
+    overflow: hidden; /* CRITICAL: Prevent ANY overflow */
+    scroll-snap-align: start;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+}
+
+/* 3. Content container with flex for centering */
+.slide-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    max-height: 100%;
+    overflow: hidden; /* Double-protection against overflow */
+    padding: var(--slide-padding);
+}
+
+/* 4. Cards/containers use viewport-relative max sizes */
+.card, .container, .content-box {
+    max-width: min(90vw, 1000px);
+    max-height: min(80vh, 700px);
+}
+
+/* 5. Lists auto-scale with viewport */
+.feature-list, .bullet-list {
+    gap: clamp(0.4rem, 1vh, 1rem);
+}
+
+.feature-list li, .bullet-list li {
+    font-size: var(--body-size);
+    line-height: 1.4;
+}
+
+/* 6. Grids adapt to available space */
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+    gap: clamp(0.5rem, 1.5vw, 1rem);
+}
+
+/* ===========================================
+   RESPONSIVE BREAKPOINTS
+   Aggressive scaling for smaller viewports
+   =========================================== */
+
+/* Short viewports (< 700px height) */
+@media (max-height: 700px) {
+    :root {
+        --slide-padding: clamp(1.5rem, 3.5vh, 3rem);
+        --content-gap: clamp(0.8rem, 1.8vh, 1.5rem);
+        --title-size: clamp(2rem, 5vh, 3rem);
+        --h2-size: clamp(1.5rem, 3.5vh, 2.2rem);
+    }
+}
+
+/* Very short viewports (< 600px height) */
+@media (max-height: 600px) {
+    :root {
+        --slide-padding: clamp(1rem, 2.5vh, 2rem);
+        --content-gap: clamp(0.6rem, 1.2vh, 1rem);
+        --title-size: clamp(1.6rem, 4vh, 2.2rem);
+        --body-size: clamp(0.75rem, 1.3vh, 0.95rem);
+    }
+
+    .nav-dots, .keyboard-hint, .decorative {
+        display: none;
+    }
+}
+
+/* Extremely short (landscape phones, < 500px height) */
+@media (max-height: 500px) {
+    :root {
+        --slide-padding: clamp(0.8rem, 2vh, 1.5rem);
+        --title-size: clamp(1.4rem, 3.5vh, 1.8rem);
+        --h2-size: clamp(1.2rem, 2.8vh, 1.6rem);
+        --body-size: clamp(0.7rem, 1.1vh, 0.85rem);
+    }
+}
+
+/* Narrow viewports (< 600px width) */
+@media (max-width: 600px) {
+    :root {
+        --title-size: clamp(2rem, 8vw, 3rem);
+    }
+
+    .grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Stack flowcharts on medium/small screens */
+@media (max-width: 1024px) {
+    .slide-content > div[style*="grid-template-columns: repeat(3, 1fr)"] {
+        grid-template-columns: 1fr !important;
+        max-height: min(80vh, 700px) !important;
+        gap: clamp(1rem, 2vh, 1.5rem) !important;
+    }
+}
+
+/* ===========================================
+   REDUCED MOTION
+   Respect user preferences
+   =========================================== */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.2s !important;
+    }
+
+    html {
+        scroll-behavior: auto;
+    }
+}
+
+/* ===========================================
+   DARK BOTANICAL SPECIFIC STYLES
+   =========================================== */
+body {
+    font-family: var(--font-body);
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    line-height: 1.6;
+}
+
+/* Abstract floating gradient shapes */
+.shape {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(100px);
+    opacity: 0.25;
+    pointer-events: none;
+    animation: float 12s ease-in-out infinite;
+}
+
+.shape-1 {
+    width: clamp(250px, 35vw, 500px);
+    height: clamp(250px, 35vw, 500px);
+    background: radial-gradient(circle, var(--accent-warm) 0%, transparent 70%);
+    top: 10%;
+    right: 15%;
+    animation-delay: 0s;
+}
+
+.shape-2 {
+    width: clamp(300px, 40vw, 600px);
+    height: clamp(300px, 40vw, 600px);
+    background: radial-gradient(circle, var(--accent-pink) 0%, transparent 70%);
+    bottom: 15%;
+    left: 10%;
+    animation-delay: 4s;
+}
+
+.shape-3 {
+    width: clamp(200px, 30vw, 400px);
+    height: clamp(200px, 30vw, 400px);
+    background: radial-gradient(circle, var(--accent-gold) 0%, transparent 70%);
+    top: 50%;
+    left: 50%;
+    animation-delay: 8s;
+}
+
+@keyframes float {
+    0%, 100% {
+        transform: translate(0, 0) scale(1);
+    }
+    33% {
+        transform: translate(30px, -30px) scale(1.1);
+    }
+    66% {
+        transform: translate(-20px, 20px) scale(0.95);
+    }
+}
+
+/* Accent line decoration */
+.accent-line {
+    position: absolute;
+    width: 2px;
+    height: clamp(120px, 18vh, 200px);
+    background: linear-gradient(to bottom, var(--accent-gold), transparent);
+    opacity: 0.6;
+}
+
+/* Typography */
+h1, h2, h3 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+h1 {
+    font-size: var(--title-size);
+    margin-bottom: var(--content-gap);
+}
+
+h2 {
+    font-size: var(--h2-size);
+    margin-bottom: var(--element-gap);
+}
+
+h3 {
+    font-size: var(--h3-size);
+    color: var(--accent-warm);
+    margin-bottom: var(--element-gap);
+}
+
+p {
+    font-size: var(--body-size);
+    color: var(--text-secondary);
+    margin-bottom: var(--element-gap);
+}
+
+.subtitle {
+    font-family: var(--font-display);
+    font-size: clamp(1rem, 2vh, 1.4rem);
+    font-style: italic;
+    color: var(--text-secondary);
+}
+
+/* Lists */
+ul {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: var(--element-gap);
+}
+
+li {
+    font-size: var(--body-size);
+    color: var(--text-secondary);
+    padding-left: clamp(1.5rem, 3vw, 2rem);
+    position: relative;
+}
+
+li::before {
+    content: '•';
+    position: absolute;
+    left: 0;
+    color: var(--accent-warm);
+    font-size: 1.5em;
+    line-height: 1;
+}
+
+/* Slide-specific layouts */
+.title-slide {
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+}
+
+.title-slide h1 {
+    max-width: 900px;
+}
+
+.title-slide .subtitle {
+    max-width: 700px;
+    margin-bottom: clamp(1rem, 2vh, 2rem);
+}
+
+.authors {
+    font-size: var(--small-size);
+    color: var(--text-secondary);
+    margin-top: var(--element-gap);
+}
+
+/* Content slides */
+.slide-content {
+    max-width: 1000px;
+    margin: 0 auto;
+    width: 100%;
+}
+
+/* Persona card */
+.persona-card {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: clamp(12px, 2vh, 20px);
+    padding: clamp(1.5rem, 3vh, 3rem);
+    margin-top: var(--content-gap);
+}
+
+.persona-header {
+    display: flex;
+    gap: var(--content-gap);
+    align-items: center;
+    margin-bottom: var(--element-gap);
+}
+
+.persona-icon {
+    width: clamp(50px, 8vh, 80px);
+    height: clamp(50px, 8vh, 80px);
+    background: linear-gradient(135deg, var(--accent-warm), var(--accent-pink));
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: clamp(1.5rem, 4vh, 2.5rem);
+    flex-shrink: 0;
+}
+
+.persona-info h3 {
+    margin-bottom: 0.25rem;
+    color: var(--text-primary);
+}
+
+.persona-role {
+    font-size: var(--small-size);
+    color: var(--text-secondary);
+}
+
+/* Feature grid */
+.feature-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+    gap: clamp(1rem, 2vh, 1.5rem);
+    margin-top: var(--content-gap);
+}
+
+.feature-item {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: clamp(10px, 1.5vh, 16px);
+    padding: clamp(1.2rem, 2.5vh, 2rem);
+}
+
+.feature-item h4 {
+    font-family: var(--font-display);
+    font-size: clamp(1rem, 2vh, 1.3rem);
+    color: var(--accent-warm);
+    margin-bottom: 0.5rem;
+}
+
+.feature-item p {
+    font-size: var(--small-size);
+    margin-bottom: 0;
+}
+
+/* Centered content layout */
+.centered-content {
+    text-align: center;
+    max-width: 800px;
+    margin: 0 auto;
+}
+
+/* ===========================================
+   ANIMATIONS
+   Trigger via .visible class (added by JS)
+   =========================================== */
+.reveal {
+    opacity: 0;
+    transform: translateY(30px);
+    transition: opacity var(--duration-normal) var(--ease-out-expo),
+                transform var(--duration-normal) var(--ease-out-expo);
+}
+
+.slide.visible .reveal {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* Stagger children for sequential reveal */
+.reveal:nth-child(1) { transition-delay: 0.1s; }
+.reveal:nth-child(2) { transition-delay: 0.2s; }
+.reveal:nth-child(3) { transition-delay: 0.3s; }
+.reveal:nth-child(4) { transition-delay: 0.4s; }
+.reveal:nth-child(5) { transition-delay: 0.5s; }
+.reveal:nth-child(6) { transition-delay: 0.6s; }
+.reveal:nth-child(7) { transition-delay: 0.7s; }
+
+/* ===========================================
+   WORKFLOW BOXES & ARROWS
+   =========================================== */
+.workflow-column {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.flow-box {
+    width: 100%;
+    padding: clamp(0.5rem, 1.5vh, 0.75rem) clamp(0.6rem, 1.5vw, 1rem);
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: clamp(6px, 1vh, 8px);
+    text-align: center;
+    font-size: clamp(0.7rem, 1.4vh, 0.85rem);
+    line-height: 1.3;
+    color: var(--text-primary);
+    transition: all 0.3s ease;
+}
+
+.flow-box.situation {
+    background: rgba(212, 165, 116, 0.1);
+    border-color: var(--accent-warm);
+    font-weight: 500;
+}
+
+.flow-box.task {
+    background: rgba(232, 180, 184, 0.08);
+    border-color: rgba(232, 180, 184, 0.3);
+}
+
+.flow-box.action {
+    background: rgba(255, 255, 255, 0.03);
+    border-color: rgba(255, 255, 255, 0.15);
+}
+
+.flow-box.end {
+    background: rgba(201, 184, 150, 0.1);
+    border-color: var(--accent-gold);
+    font-weight: 500;
+}
+
+.flow-arrow {
+    font-size: clamp(1rem, 2vh, 1.5rem);
+    color: rgba(255, 255, 255, 0.4);
+    margin: clamp(0.3rem, 0.8vh, 0.5rem) 0;
+    line-height: 1;
+}
+
+/* ===========================================
+   NAVIGATION
+   =========================================== */
+.nav-dots {
+    position: fixed;
+    right: clamp(1rem, 3vw, 2rem);
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    gap: clamp(8px, 1.5vh, 12px);
+    z-index: 100;
+}
+
+.nav-dot {
+    width: clamp(8px, 1.2vh, 10px);
+    height: clamp(8px, 1.2vh, 10px);
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.2);
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.nav-dot.active {
+    background: var(--accent-warm);
+    transform: scale(1.3);
+}
+
+.nav-dot:hover {
+    background: var(--accent-pink);
+}
+
+/* Progress bar */
+.progress-bar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--accent-warm), var(--accent-pink));
+    z-index: 1000;
+    transform-origin: left;
+    transition: transform 0.3s ease;
+}
+
+/* ===========================================
+   INLINE EDITING (User opted in)
+   =========================================== */
+.edit-hotzone {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 80px;
+    height: 80px;
+    z-index: 10000;
+    cursor: pointer;
+}
+
+.edit-toggle {
+    position: fixed;
+    top: clamp(1rem, 2vh, 1.5rem);
+    left: clamp(1rem, 2vw, 1.5rem);
+    background: var(--accent-warm);
+    color: var(--bg-primary);
+    border: none;
+    border-radius: clamp(8px, 1.5vh, 12px);
+    padding: clamp(0.5rem, 1vh, 0.75rem) clamp(0.75rem, 1.5vw, 1rem);
+    font-size: clamp(0.85rem, 1.5vh, 1rem);
+    font-family: var(--font-body);
+    cursor: pointer;
+    z-index: 10001;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+.edit-toggle.show,
+.edit-toggle.active {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.edit-toggle:hover {
+    background: var(--accent-pink);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+}
+
+.edit-toggle.active {
+    background: var(--accent-pink);
+}
+
+[contenteditable="true"] {
+    outline: 2px dashed var(--accent-warm);
+    outline-offset: 4px;
+    border-radius: 4px;
+    padding: 4px;
+}
+
+[contenteditable="true"]:focus {
+    outline-color: var(--accent-pink);
+}
+
+.edit-hint {
+    position: fixed;
+    bottom: clamp(1rem, 2vh, 1.5rem);
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0, 0, 0, 0.8);
+    color: var(--text-primary);
+    padding: clamp(0.5rem, 1vh, 0.75rem) clamp(1rem, 2vw, 1.5rem);
+    border-radius: clamp(6px, 1vh, 8px);
+    font-size: var(--small-size);
+    z-index: 10002;
+    display: none;
+}
+
+.edit-hint.show {
+    display: block;
+    animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateX(-50%) translateY(10px); }
+    to { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+</style>
+</head>
+<body>
+
+<!-- Floating gradient shapes (background decoration) -->
+<div class="shape shape-1"></div>
+<div class="shape shape-2"></div>
+<div class="shape shape-3"></div>
+
+<!-- Progress bar -->
+<div class="progress-bar"></div>
+
+<!-- Navigation dots -->
+<nav class="nav-dots" aria-label="Slide navigation"></nav>
+
+<!-- Inline editing controls -->
+<div class="edit-hotzone" title="Click to edit"></div>
+<button class="edit-toggle" id="editToggle" title="Edit mode (press E)">✏️ Edit</button>
+<div class="edit-hint" id="editHint">Click any text to edit • Ctrl+S to save • Click "Done Editing" when finished</div>
+
+<!-- ==========================================
+     SLIDE 1: TITLE SLIDE
+     ========================================== -->
+<section class="slide title-slide">
+    <div class="accent-line" style="left: clamp(2rem, 5vw, 4rem); top: 20%;"></div>
+    <h1 class="reveal">Designing AI-Generated<br>Video Delivery for Restaurants</h1>
+    <p class="subtitle reveal">A User-Centred Interaction Design Study</p>
+    <p class="authors reveal">Chia-Yuan Yeh • Eray Bay • Tim Dialina Siu • Trong Tu Luu • Xianwei Liu</p>
+</section>
+
+<!-- ==========================================
+     SLIDE 2: THE PROBLEM
+     ========================================== -->
+<section class="slide">
+    <div class="slide-content">
+        <h2 class="reveal">The Problem</h2>
+        <p class="reveal">Small restaurants struggle to create engaging video content for social media despite its proven importance for customer acquisition.</p>
+        <ul class="reveal">
+            <li>Professional video production is expensive and time-consuming</li>
+            <li>AI video tools require technical expertise and extensive trial-and-error</li>
+            <li>Existing delivery methods (Google Drive, Dropbox) aren't designed for discovering and customizing marketing content</li>
+            <li>Restaurant managers need to produce promotional material within demanding work schedules</li>
+        </ul>
+    </div>
+</section>
+
+<!-- ==========================================
+     SLIDE 3: RESEARCH APPROACH
+     ========================================== -->
+<section class="slide">
+    <div class="slide-content">
+        <h2 class="reveal">Research Approach</h2>
+        <div class="feature-grid reveal">
+            <div class="feature-item">
+                <h4>📊 Survey</h4>
+                <p>15 respondents across small business owners and managers, exploring posting habits and pain points</p>
+            </div>
+            <div class="feature-item">
+                <h4>💬 Interviews</h4>
+                <p>3 semi-structured interviews with London restaurant owners to understand workflows and challenges</p>
+            </div>
+            <div class="feature-item">
+                <h4>📚 Literature Review</h4>
+                <p>Analysis of video marketing trends, AI content adoption, and music licensing challenges</p>
+            </div>
+            <div class="feature-item">
+                <h4>🔍 Competitive Analysis</h4>
+                <p>Review of existing tools like Canva, CapCut, InVideo, and stock platforms</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ==========================================
+     SLIDE 4: MEET TOM (Primary Persona)
+     ========================================== -->
+<section class="slide">
+    <div class="slide-content">
+        <h2 class="reveal">Meet Tom: "The Doer"</h2>
+        <div class="persona-card reveal">
+            <div class="persona-header">
+                <div class="persona-icon">👨‍🍳</div>
+                <div class="persona-info">
+                    <h3>Tom</h3>
+                    <p class="persona-role">Restaurant Manager • 35-44 • London</p>
+                </div>
+            </div>
+            <ul>
+                <li>Creates marketing content himself during brief breaks between operations</li>
+                <li>Works primarily from his phone</li>
+                <li>Posts frequently and values speed without losing creative control</li>
+                <li>Needs to discover relevant videos quickly, request changes, and publish with confidence</li>
+            </ul>
+        </div>
+    </div>
+</section>
+
+<!-- ==========================================
+     SLIDE 5: KEY FINDINGS
+     ========================================== -->
+<section class="slide">
+    <div class="slide-content">
+        <h2 class="reveal">Key Research Findings</h2>
+        <ul class="reveal">
+            <li><strong>Finding good content</strong> was the #1 challenge (40% of respondents)</li>
+            <li><strong>Music swap is essential</strong> — every interview participant identified it as a top need</li>
+            <li><strong>Phone-first is non-negotiable</strong> — all interviewees do most work on mobile (60% of survey respondents)</li>
+            <li><strong>Authenticity over polish</strong> — users prefer believable content that feels real</li>
+            <li><strong>Licensing clarity builds trust</strong> — 73% need to know total price and usage rights before purchase</li>
+        </ul>
+    </div>
+</section>
+
+<!-- ==========================================
+     SLIDE 6: THE SOLUTION
+     ========================================== -->
+<section class="slide">
+    <div class="slide-content">
+        <h2 class="reveal">Proposed Solution</h2>
+        <p class="reveal">A mobile-first platform that streamlines video discovery, customization, and licensing for restaurant marketing.</p>
+        <div class="feature-grid reveal">
+            <div class="feature-item">
+                <h4>📱 Feed-Based Discovery</h4>
+                <p>Personalized recommendations with category filtering for fast, intuitive browsing</p>
+            </div>
+            <div class="feature-item">
+                <h4>⚡ Quick Changes</h4>
+                <p>Request text, music, branding, or format changes without complex editing tools</p>
+            </div>
+            <div class="feature-item">
+                <h4>💾 Save & Organize</h4>
+                <p>Collection management to shortlist options and review later</p>
+            </div>
+            <div class="feature-item">
+                <h4>✅ Clear Licensing</h4>
+                <p>Transparent pricing and platform permissions before purchase</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ==========================================
+     SLIDE 7: CONCEPTUAL MODEL
+     ========================================== -->
+<section class="slide">
+    <div class="slide-content">
+        <h2 class="reveal">Conceptual Model</h2>
+        <p class="reveal">The system learns from Tom's behavior to refine recommendations and prevent repetition.</p>
+        <ul class="reveal">
+            <li><strong>Business Profile</strong> informs initial video recommendations</li>
+            <li><strong>Preference Model</strong> learns from viewing, saving, and posting history</li>
+            <li><strong>Change Requests</strong> enable lightweight video customization</li>
+            <li><strong>Licence</strong> determines legal usage rights for each video</li>
+            <li><strong>Post Record</strong> prevents duplicate content in future recommendations</li>
+        </ul>
+    </div>
+</section>
+
+<!-- ==========================================
+     SLIDE 8: USER JOURNEYS
+     ========================================== -->
+<section class="slide">
+    <div class="slide-content">
+        <h2 class="reveal" style="margin-bottom: clamp(1rem, 2.5vh, 2rem);">User Journeys: Three Core Workflows</h2>
+
+        <!-- Three simplified workflows -->
+        <div class="reveal" style="display: grid;
+                                     grid-template-columns: repeat(3, 1fr);
+                                     gap: clamp(1rem, 2.5vw, 2.5rem);
+                                     align-items: start;">
+
+            <!-- Workflow 1: Discovering -->
+            <div class="workflow-column">
+                <h3 style="font-size: clamp(0.85rem, 1.8vh, 1.1rem);
+                           color: var(--accent-warm);
+                           text-align: center;
+                           margin-bottom: clamp(0.75rem, 1.5vh, 1rem);
+                           font-weight: 600;">
+                    Discover and personalised recommendations
+                </h3>
+
+                <div class="flow-box situation">Tom needs a relevant video</div>
+                <div class="flow-arrow">↓</div>
+                <div class="flow-box task">Browse recommended feed</div>
+                <div class="flow-arrow">↓</div>
+                <div class="flow-box action">Preview & apply filters</div>
+                <div class="flow-arrow">↓</div>
+                <div class="flow-box action">Engage with video</div>
+                <div class="flow-arrow">↓</div>
+                <div class="flow-box end">System learns preferences</div>
+            </div>
+
+            <!-- Workflow 2: Customizing -->
+            <div class="workflow-column">
+                <h3 style="font-size: clamp(0.85rem, 1.8vh, 1.1rem);
+                           color: var(--accent-pink);
+                           text-align: center;
+                           margin-bottom: clamp(0.75rem, 1.5vh, 1rem);
+                           font-weight: 600;">
+                    Save video and make quick changes
+                </h3>
+
+                <div class="flow-box situation">Tom wants to tailor a video</div>
+                <div class="flow-arrow">↓</div>
+                <div class="flow-box task">Save to collection</div>
+                <div class="flow-arrow">↓</div>
+                <div class="flow-box action">Make quick changes/Request change</div>
+                <div class="flow-arrow">↓</div>
+                <div class="flow-box action">Preview updated version</div>
+                <div class="flow-arrow">↓</div>
+                <div class="flow-box end">Customised video saved</div>
+            </div>
+
+            <!-- Workflow 3: Purchasing -->
+            <div class="workflow-column">
+                <h3 style="font-size: clamp(0.85rem, 1.8vh, 1.1rem);
+                           color: var(--accent-gold);
+                           text-align: center;
+                           margin-bottom: clamp(0.75rem, 1.5vh, 1rem);
+                           font-weight: 600;">
+                    Purchase an edited video, checkout and licence activation
+                </h3>
+
+                <div class="flow-box situation">Tom has final edited video</div>
+                <div class="flow-arrow">↓</div>
+                <div class="flow-box task">Review & check license</div>
+                <div class="flow-arrow">↓</div>
+                <div class="flow-box action">Add to basket & checkout</div>
+                <div class="flow-arrow">↓</div>
+                <div class="flow-box action">Complete payment</div>
+                <div class="flow-arrow">↓</div>
+                <div class="flow-box end">Licensed video ready to use</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ==========================================
+     SLIDE 9: THANK YOU
+     ========================================== -->
+<section class="slide title-slide">
+    <div class="accent-line" style="right: clamp(2rem, 5vw, 4rem); top: 30%;"></div>
+    <div class="centered-content">
+        <h2 class="reveal">Thank You</h2>
+        <p class="subtitle reveal">Questions?</p>
+    </div>
+</section>
+
+<script>
+/* ===========================================
+   SLIDE PRESENTATION CONTROLLER
+   Handles navigation, animations, and interactions
+   =========================================== */
+class SlidePresentation {
+    constructor() {
+        this.slides = document.querySelectorAll('.slide');
+        this.currentSlide = 0;
+        this.setupIntersectionObserver();
+        this.setupKeyboardNav();
+        this.setupTouchNav();
+        this.setupWheelNav();
+        this.setupProgressBar();
+        this.setupNavDots();
+        this.goToSlide(0); // Initialize first slide
+    }
+
+    setupIntersectionObserver() {
+        // Add .visible class when slides enter viewport to trigger animations
+        const options = {
+            threshold: 0.5, // Trigger when 50% of slide is visible
+            rootMargin: '0px'
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('visible');
+                    this.currentSlide = Array.from(this.slides).indexOf(entry.target);
+                    this.updateNavDots();
+                    this.updateProgressBar();
+                }
+            });
+        }, options);
+
+        this.slides.forEach(slide => observer.observe(slide));
+    }
+
+    setupKeyboardNav() {
+        document.addEventListener('keydown', (e) => {
+            // Skip if user is editing text
+            if (e.target.getAttribute('contenteditable')) return;
+
+            switch(e.key) {
+                case 'ArrowDown':
+                case 'ArrowRight':
+                case ' ':
+                case 'PageDown':
+                    e.preventDefault();
+                    this.nextSlide();
+                    break;
+                case 'ArrowUp':
+                case 'ArrowLeft':
+                case 'PageUp':
+                    e.preventDefault();
+                    this.prevSlide();
+                    break;
+                case 'Home':
+                    e.preventDefault();
+                    this.goToSlide(0);
+                    break;
+                case 'End':
+                    e.preventDefault();
+                    this.goToSlide(this.slides.length - 1);
+                    break;
+            }
+        });
+    }
+
+    setupTouchNav() {
+        let touchStartY = 0;
+        let touchEndY = 0;
+
+        document.addEventListener('touchstart', (e) => {
+            touchStartY = e.changedTouches[0].screenY;
+        }, { passive: true });
+
+        document.addEventListener('touchend', (e) => {
+            touchEndY = e.changedTouches[0].screenY;
+            const diff = touchStartY - touchEndY;
+
+            if (Math.abs(diff) > 50) { // Minimum swipe distance
+                if (diff > 0) {
+                    this.nextSlide(); // Swipe up
+                } else {
+                    this.prevSlide(); // Swipe down
+                }
+            }
+        }, { passive: true });
+    }
+
+    setupWheelNav() {
+        let isThrottled = false;
+
+        document.addEventListener('wheel', (e) => {
+            if (isThrottled) return;
+
+            if (e.deltaY > 0) {
+                this.nextSlide();
+            } else {
+                this.prevSlide();
+            }
+
+            isThrottled = true;
+            setTimeout(() => isThrottled = false, 800);
+        }, { passive: true });
+    }
+
+    setupProgressBar() {
+        const progressBar = document.querySelector('.progress-bar');
+        if (!progressBar) return;
+
+        this.updateProgressBar();
+    }
+
+    updateProgressBar() {
+        const progressBar = document.querySelector('.progress-bar');
+        if (!progressBar) return;
+
+        const progress = (this.currentSlide / (this.slides.length - 1)) * 100;
+        progressBar.style.transform = `scaleX(${progress / 100})`;
+    }
+
+    setupNavDots() {
+        const navDotsContainer = document.querySelector('.nav-dots');
+        if (!navDotsContainer) return;
+
+        this.slides.forEach((_, index) => {
+            const dot = document.createElement('div');
+            dot.className = 'nav-dot';
+            dot.setAttribute('aria-label', `Go to slide ${index + 1}`);
+            dot.addEventListener('click', () => this.goToSlide(index));
+            navDotsContainer.appendChild(dot);
+        });
+
+        this.updateNavDots();
+    }
+
+    updateNavDots() {
+        const dots = document.querySelectorAll('.nav-dot');
+        dots.forEach((dot, index) => {
+            dot.classList.toggle('active', index === this.currentSlide);
+        });
+    }
+
+    nextSlide() {
+        if (this.currentSlide < this.slides.length - 1) {
+            this.goToSlide(this.currentSlide + 1);
+        }
+    }
+
+    prevSlide() {
+        if (this.currentSlide > 0) {
+            this.goToSlide(this.currentSlide - 1);
+        }
+    }
+
+    goToSlide(index) {
+        if (index >= 0 && index < this.slides.length) {
+            this.slides[index].scrollIntoView({ behavior: 'smooth' });
+        }
+    }
+}
+
+/* ===========================================
+   INLINE EDITING SYSTEM
+   Allows text editing directly in the browser
+   =========================================== */
+class InlineEditor {
+    constructor() {
+        this.isActive = false;
+        this.editableElements = ['h1', 'h2', 'h3', 'p', 'li', '.subtitle', '.authors'];
+        this.setupEditToggle();
+        this.setupKeyboardShortcut();
+        this.setupHotzone();
+        this.loadFromLocalStorage();
+    }
+
+    setupEditToggle() {
+        const editToggle = document.getElementById('editToggle');
+        if (!editToggle) return;
+
+        editToggle.addEventListener('click', () => {
+            this.toggleEditMode();
+        });
+    }
+
+    setupKeyboardShortcut() {
+        document.addEventListener('keydown', (e) => {
+            // E key toggles edit mode (skip if already editing text)
+            if ((e.key === 'e' || e.key === 'E') && !e.target.getAttribute('contenteditable')) {
+                this.toggleEditMode();
+            }
+
+            // Ctrl+S saves
+            if (e.ctrlKey && e.key === 's') {
+                e.preventDefault();
+                this.saveToLocalStorage();
+                this.showSavedNotification();
+            }
+        });
+    }
+
+    setupHotzone() {
+        const hotzone = document.querySelector('.edit-hotzone');
+        const editToggle = document.getElementById('editToggle');
+        if (!hotzone || !editToggle) return;
+
+        let hideTimeout = null;
+
+        // Show button when hovering hotzone
+        hotzone.addEventListener('mouseenter', () => {
+            clearTimeout(hideTimeout);
+            editToggle.classList.add('show');
+        });
+
+        // Hide button after leaving hotzone (with delay)
+        hotzone.addEventListener('mouseleave', () => {
+            hideTimeout = setTimeout(() => {
+                if (!this.isActive) editToggle.classList.remove('show');
+            }, 400);
+        });
+
+        // Keep button visible when hovering over it
+        editToggle.addEventListener('mouseenter', () => {
+            clearTimeout(hideTimeout);
+        });
+
+        editToggle.addEventListener('mouseleave', () => {
+            hideTimeout = setTimeout(() => {
+                if (!this.isActive) editToggle.classList.remove('show');
+            }, 400);
+        });
+
+        // Direct click on hotzone toggles edit mode
+        hotzone.addEventListener('click', () => {
+            this.toggleEditMode();
+        });
+    }
+
+    toggleEditMode() {
+        this.isActive = !this.isActive;
+        const editToggle = document.getElementById('editToggle');
+        const editHint = document.getElementById('editHint');
+
+        if (this.isActive) {
+            this.enableEditing();
+            if (editToggle) {
+                editToggle.textContent = '✅ Done Editing';
+                editToggle.classList.add('active', 'show');
+            }
+            if (editHint) editHint.classList.add('show');
+        } else {
+            this.disableEditing();
+            if (editToggle) {
+                editToggle.textContent = '✏️ Edit';
+                editToggle.classList.remove('active');
+            }
+            if (editHint) editHint.classList.remove('show');
+            this.saveToLocalStorage();
+        }
+    }
+
+    enableEditing() {
+        this.editableElements.forEach(selector => {
+            document.querySelectorAll(selector).forEach(element => {
+                element.setAttribute('contenteditable', 'true');
+                element.style.cursor = 'text';
+            });
+        });
+    }
+
+    disableEditing() {
+        this.editableElements.forEach(selector => {
+            document.querySelectorAll(selector).forEach(element => {
+                element.removeAttribute('contenteditable');
+                element.style.cursor = '';
+            });
+        });
+    }
+
+    saveToLocalStorage() {
+        const content = {};
+        let index = 0;
+
+        this.editableElements.forEach(selector => {
+            document.querySelectorAll(selector).forEach(element => {
+                content[`element_${index}`] = {
+                    selector: selector,
+                    content: element.innerHTML
+                };
+                index++;
+            });
+        });
+
+        localStorage.setItem('presentation_content', JSON.stringify(content));
+    }
+
+    loadFromLocalStorage() {
+        const saved = localStorage.getItem('presentation_content');
+        if (!saved) return;
+
+        try {
+            const content = JSON.parse(saved);
+            let index = 0;
+
+            this.editableElements.forEach(selector => {
+                document.querySelectorAll(selector).forEach(element => {
+                    const key = `element_${index}`;
+                    if (content[key]) {
+                        element.innerHTML = content[key].content;
+                    }
+                    index++;
+                });
+            });
+        } catch (e) {
+            console.error('Failed to load saved content:', e);
+        }
+    }
+
+    showSavedNotification() {
+        const notification = document.createElement('div');
+        notification.textContent = '✓ Saved to browser';
+        notification.style.cssText = `
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            background: var(--accent-warm);
+            color: var(--bg-primary);
+            padding: 1rem 1.5rem;
+            border-radius: 8px;
+            font-family: var(--font-body);
+            font-size: var(--small-size);
+            z-index: 10003;
+            animation: fadeIn 0.3s ease;
+        `;
+        document.body.appendChild(notification);
+
+        setTimeout(() => {
+            notification.style.animation = 'fadeOut 0.3s ease';
+            setTimeout(() => notification.remove(), 300);
+        }, 2000);
+    }
+}
+
+// Initialize the presentation
+new SlidePresentation();
+new InlineEditor();
+</script>
+
+</body>
+</html>
